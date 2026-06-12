@@ -1,0 +1,6 @@
+{
+  "name": "x-content-get",
+  "description": "Fetch a single x.com/twitter.com post's text, media, and a whisper transcript of its video — no paid X API, login, or cookies.",
+  "version": "0.1.0",
+  "keywords": ["x", "twitter", "transcript", "whisper", "scraping", "research"]
+}

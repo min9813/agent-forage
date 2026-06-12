@@ -1,0 +1,14 @@
+{
+  "name": "agent-forage",
+  "description": "Skills that send an agent out to forage for knowledge — fetch, read, and transcribe content the normal tools can't reach.",
+  "owner": {
+    "name": "min9813"
+  },
+  "plugins": [
+    {
+      "name": "x-content-get",
+      "source": "./plugins/x-content-get",
+      "description": "Fetch a single x.com/twitter.com post's text, media, and a whisper transcript of its video — no paid X API, login, or cookies."
+    }
+  ]
+}
