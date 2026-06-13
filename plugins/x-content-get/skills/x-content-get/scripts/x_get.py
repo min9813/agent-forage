@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 """x_get.py — Fetch content from an x.com (Twitter) post without the paid API.
 
-Uses the public fxtwitter/vxtwitter JSON mirrors to read post text + media URLs,
-downloads the post's video via its direct MP4 link, and (optionally) transcribes
-the audio with whisper. No API key, login, or cookies required.
+Two complementary paths, both of which avoid hitting x.com directly:
+
+  * mirror (default) — fxtwitter/vxtwitter JSON: verbatim text + DIRECT media URLs,
+    so you can download the video and transcribe it. Single-status focused.
+  * jina (--via jina) — Jina Reader (r.jina.ai) renders the page and returns Markdown,
+    capturing the surrounding THREAD/replies and image context. Best for reading;
+    it does not hand back a downloadable MP4.
+
+No API key, login, or cookies required (an optional JINA_API_KEY raises Jina's
+rate limit but is not needed).
 
 Examples
 --------
@@ -18,6 +25,9 @@ Examples
 
     # download AND transcribe (needs `uvx`; pulls openai-whisper on demand)
     python x_get.py <url> --transcribe --whisper-model small --language en
+
+    # read the post AND its thread/replies as Markdown (via Jina Reader)
+    python x_get.py <url> --via jina
 """
 import argparse
 import json
@@ -25,10 +35,12 @@ import os
 import re
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 
 FX_API = "https://api.fxtwitter.com/i/status/{id}"
 VX_API = "https://api.vxtwitter.com/i/status/{id}"
+JINA_READER = "https://r.jina.ai/"
 UA = "Mozilla/5.0 (x-content-get)"
 
 
@@ -42,10 +54,48 @@ def extract_id(url_or_id: str) -> str:
     raise SystemExit(f"Could not find a status id in: {url_or_id!r}")
 
 
+def to_post_url(url_or_id: str) -> str:
+    """Return a full post URL — Jina needs a real URL, not a bare status id."""
+    s = url_or_id.strip()
+    if s.startswith(("http://", "https://")):
+        return s
+    if s.isdigit():
+        return f"https://x.com/i/status/{s}"
+    return s
+
+
 def http_json(url: str):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode("utf-8"))
+
+
+def fetch_via_jina(url_or_id: str) -> str:
+    """Read the post and its rendered thread/replies as Markdown via Jina Reader.
+
+    Jina renders the page server-side, so unlike the fx/vx single-status API this
+    captures the surrounding thread and image context — the trick that lets an agent
+    read a whole reply chain. An optional JINA_API_KEY (env var) raises the rate
+    limit; without it the free endpoint works but is throttled (~20 req/min by IP).
+    """
+    headers = {"User-Agent": UA, "X-Return-Format": "markdown"}
+    key = os.environ.get("JINA_API_KEY")
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    req = urllib.request.Request(JINA_READER + to_post_url(url_or_id), headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")[:300]
+        hint = ""
+        if e.code in (401, 402, 429, 451):
+            hint = (
+                "\nJina is throttling/blocking anonymous access (its shared pool gets "
+                "rate-limited on x.com). Set JINA_API_KEY for a dedicated quota, or drop "
+                "--via jina to use the mirror path for the post's verbatim text + media."
+            )
+        raise SystemExit(f"Jina Reader HTTP {e.code}: {body}{hint}")
 
 
 def fetch(status_id: str):
@@ -159,7 +209,17 @@ def main():
     p.add_argument("--whisper-model", default="small",
                    help="whisper model: tiny/base/small/medium/large-v3 (default: small)")
     p.add_argument("--language", default="en", help="transcription language hint (default: en)")
+    p.add_argument("--via", choices=("mirror", "jina"), default="mirror",
+                   help="fetch path: 'mirror' (fx/vx JSON, verbatim text + media) or "
+                        "'jina' (r.jina.ai Markdown, includes the thread/replies)")
     args = p.parse_args()
+
+    if args.via == "jina":
+        print(fetch_via_jina(args.url))
+        if args.download_video is not None or args.transcribe:
+            print("\n(note: --download-video/--transcribe use the mirror path; "
+                  "rerun without --via jina to fetch the MP4)", file=sys.stderr)
+        return
 
     status_id = extract_id(args.url)
     info = fetch(status_id)

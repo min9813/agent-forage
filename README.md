@@ -47,7 +47,15 @@ python "$XGET" "https://x.com/<user>/status/<id>"                 # text + media
 python "$XGET" <id> --json | jq -r '.tweet.text'                 # raw mirror JSON
 python "$XGET" "<url>" --download-video ./out                    # download the video
 python "$XGET" "<url>" --transcribe --whisper-model small        # download + transcribe
+python "$XGET" "<url>" --via jina                                # post + thread, as Markdown
 ```
+
+Two fetch paths: the default **mirror** (fxtwitter/vxtwitter) gives verbatim text and a
+direct MP4 link (best for citation, download, transcription of a single post), while
+**`--via jina`** uses [Jina Reader](https://jina.ai/reader/) to render the page and capture
+the **surrounding thread/replies** as Markdown (best for reading context; no MP4 download).
+Set `JINA_API_KEY` to raise Jina's rate limit (optional). Both avoid hitting `x.com`
+directly, which is why they slip past tools that block it.
 
 ### Requirements
 

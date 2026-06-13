@@ -49,10 +49,29 @@ python "$XGET" "<url>" --download-video ./out
 
 # Download AND transcribe the video (full audio transcript, not caption scraping)
 python "$XGET" "<url>" --transcribe --whisper-model small --language en
+
+# Read the post AND its thread/replies as Markdown (via Jina Reader)
+python "$XGET" "<url>" --via jina
 ```
 
-The script tries `api.fxtwitter.com` first and falls back to `api.vxtwitter.com`, so a
-single mirror outage doesn't break it. Accepts either a full URL or a bare status id.
+The default (`mirror`) path tries `api.fxtwitter.com` first and falls back to
+`api.vxtwitter.com`, so a single mirror outage doesn't break it. Accepts either a full URL
+or a bare status id.
+
+## Two paths — pick by what you need
+
+- **`mirror` (default)** — fx/vx JSON: **verbatim** post text + **direct media URLs**, so
+  this is the path for an exact citation or for downloading/transcribing the video. Focused
+  on the single post.
+- **`--via jina`** — Jina Reader renders the page and returns Markdown, capturing the
+  **surrounding thread/replies** (and it works on non-X URLs too). Best for *reading* the
+  conversation; it does **not** hand back a downloadable MP4 or transcribe audio. Optional
+  `JINA_API_KEY` (env var) raises the rate limit; no key works but is throttled.
+
+Both avoid hitting `x.com` directly (the request goes to `r.jina.ai` / `api.fxtwitter.com`),
+which is why they get past tools that block x.com. Good combo: read context with `--via
+jina`, then pull the exact text/media with the default mirror path. See
+`references/jina-thread-reading.md` for details.
 
 ## How it works (so you can debug or do it by hand)
 
@@ -75,6 +94,8 @@ the current liveness of each method, or manual fallbacks like Nitter forks), rea
   and `jq` recipes, plus a 2026 liveness table of which mirrors/tools still work.
 - `references/download-video.md` — downloading video (direct link / yt-dlp) and
   transcribing with whisper, including audio extraction with ffmpeg.
+- `references/jina-thread-reading.md` — reading a post + its thread/replies via Jina
+  Reader (`r.jina.ai`), rate limits / `JINA_API_KEY`, and when to prefer it over fx/vx.
 
 ## Good practice
 
