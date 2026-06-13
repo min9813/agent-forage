@@ -4,7 +4,9 @@ A [Claude Code](https://claude.com/claude-code) **plugin marketplace** of skills
 agent out to *forage* for knowledge — fetching, reading, and transcribing content that the
 built-in tools can't reach on their own.
 
-> The idea: give the agent ways to **go get** what it doesn't yet know, and grow from it.
+> The idea: give the agent ways to **go and read** a specific source it doesn't yet have —
+> on demand, one item at a time. These are *retrieval* tools, not bulk scrapers or
+> dataset/AI-training pipelines.
 
 ## Plugins
 
@@ -25,6 +27,10 @@ built-in tools can't reach on their own.
 Then just paste an X post URL and ask the agent to read / quote / download / transcribe it.
 
 ## x-content-get
+
+**Scope:** fetches a **single public post you already have the URL for**, so an agent can
+read, quote, or transcribe it. It is a one-at-a-time retrieval helper — **not** a crawler,
+a bulk harvester, or a tool for building datasets or training models.
 
 Plain `WebFetch` on `x.com` usually fails (HTTP 402 / JS wall), and the official X API costs
 $200+/month. This skill instead reads the post through free embed mirrors
@@ -49,14 +55,22 @@ python "$XGET" "<url>" --transcribe --whisper-model small        # download + tr
 - **uvx** (optional) — only for `--transcribe`; pulls `openai-whisper` on demand.
 - **ffmpeg** (optional) — only if you extract audio manually (see `references/`).
 
-## Notes & caveats
+## Scope, terms & disclaimer
 
-- The mirror services (`fxtwitter` / `vxtwitter`) are **unofficial third parties**. They can
-  change or go down; the script tries both and surfaces errors when neither responds.
-- This fetches **public** posts only. Respect X's Terms of Service and the rights of post
-  authors when saving or redistributing content.
-- For *searching* across X or summarizing many posts (rather than fetching one known post),
-  you want a Grok-backed search skill, not this one.
+- **Public posts only, no login.** The tool reads through public embed mirrors and uses
+  **no account, login, or cookies**. It does not access anything behind a login wall.
+- **Retrieval, not harvesting.** It is built to fetch *one post you already have the URL
+  for*. It is not a crawler and does not enumerate, bulk-collect, or build datasets, and it
+  is **not intended to gather data for training or fine-tuning AI models**.
+- **Your responsibility.** You are responsible for your own use, including compliance with
+  [X's Terms of Service](https://x.com/en/tos) and the copyright and rights of post authors
+  when you read, save, or redistribute their content. Provided **as is**, for personal and
+  research use, with no warranty (see [LICENSE](LICENSE)).
+- **Third-party mirrors.** `fxtwitter` / `vxtwitter` are independent, unofficial services
+  that can change or go offline; this project is not affiliated with them or with X Corp.
+  The script tries both and surfaces errors when neither responds.
+- **Need search instead?** For *searching* across X or summarizing many posts (rather than
+  fetching one known post), use a Grok-backed search skill, not this one.
 
 ## License
 
